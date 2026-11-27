@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDUPLAN CI</title>
+<meta name="theme-color" content="#0B1F4B">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>tailwind.config={theme:{extend:{colors:{navy:'#0B1F4B',royal:'#2557D6'}}}}</script>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>@media print{aside,header,button,select,input{display:none!important}main{overflow:visible!important}}</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const {useState}=React, html=htm.bind(React.createElement);
+
+/* Icônes Lucide (tracés SVG) */
+const I={
+layout:"M3 3h7v9H3z M14 3h7v5h-7z M14 12h7v9h-7z M3 16h7v5H3z",
+building:"M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2 M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2 M10 6h4 M10 10h4 M10 14h4 M10 18h4",
+layers:"m12 2 10 5-10 5L2 7z M2 17l10 5 10-5 M2 12l10 5 10-5",
+cap:"M22 10v6 M2 10l10-5 10 5-10 5z M6 12v5c3 3 9 3 12 0v-5",
+book:"M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z",
+door:"M13 4h3a2 2 0 0 1 2 2v14 M2 20h3 M13 20h9 M10 12v.01 M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561Z",
+cal:"M8 2v4 M16 2v4 M3 4h18v18H3z M3 10h18",
+clock:"M12 6v6l4 2 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0",
+upload:"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M17 8l-5-5-5 5 M12 3v12",
+shield:"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
+settings:"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6 M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33 1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82 1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z",
+menu:"M4 6h16 M4 12h16 M4 18h16",
+plus:"M5 12h14 M12 5v14",
+sparkles:"m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3z"
+};
+const Icon=({n,c=''})=>html`<svg class=${'w-5 h-5 shrink-0 '+c} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d=${I[n]}/></svg>`;
+
+/* Rôles et navigation */
+const ROLES=[['s','Super administrateur'],['d','Directeur'],['p','Responsable de planification'],['e','Enseignant'],['l','Élève'],['r','Parent']];
+const NAV=[
+['dashboard','Tableau de bord','layout','sdpelr'],['etab','Établissements','building','s'],
+['classes','Classes et niveaux','layers','sdp'],['ens','Enseignants','cap','sdp'],
+['mat','Matières','book','sdp'],['salles','Salles','door','sdp'],
+['cal','Calendrier scolaire','cal','sdpelr'],['edt','Emplois du temps','clock','sdpelr'],
+['imp','Importation Excel','upload','sdp'],['users','Utilisateurs','shield','sd'],['param','Paramètres','settings','sd']];
+
+/* Données de démonstration (chaque ligne porte un sid = identifiant d'établissement) */
+const mk=(sid,keys,rows)=>rows.map((r,i)=>({id:sid+'-'+i,sid,...Object.fromEntries(keys.map((k,j)=>[k,r[j]]))}));
+const D={
+schools:[
+{id:1,nom:'Lycée Moderne de Marcory',type:'Lycée',ville:'Abidjan',eleves:1240},
+{id:2,nom:'EPP Les Palmiers',type:'Primaire',ville:'Bouaké',eleves:480},
+{id:3,nom:'Collège Sainte-Marie',type:'Collège',ville:'Yamoussoukro',eleves:760},
+{id:4,nom:'Jardin d\'enfants Les Petits Baobabs',type:'Préscolaire',ville:'San-Pédro',eleves:90},
+{id:5,nom:'Lycée Technique de Cocody',type:'Technique',ville:'Abidjan',eleves:620}],
+classes:[...mk(1,['nom','niveau','eff','pp'],[['2nde A','Seconde',42,'M. Koné'],['1ère C','Première',38,'Mme Traoré'],['Tle D','Terminale',45,'M. Yao']]),
+...mk(2,['nom','niveau','eff','pp'],[['CP1 A','CP1',48,'Mme Kouassi'],['CM2 B','CM2',50,'M. Bamba']]),
+...mk(3,['nom','niveau','eff','pp'],[['6ème 1','6ème',55,'Mme Diallo'],['3ème 2','3ème',52,"M. N'Guessan"]])],
+ens:[...mk(1,['nom','mat','h','statut'],[['M. Koné','Mathématiques',18,'Titulaire'],['Mme Traoré','SVT',16,'Titulaire'],['M. Yao','Français',20,'Vacataire']]),
+...mk(2,['nom','mat','h','statut'],[['Mme Kouassi','Polyvalent',24,'Titulaire'],['M. Bamba','Polyvalent',24,'Titulaire']]),
+...mk(3,['nom','mat','h','statut'],[['Mme Diallo','Anglais',18,'Titulaire'],["M. N'Guessan",'Histoire-Géo',16,'Vacataire']])],
+mat:[...mk(1,['nom','cycle','coef','vol'],[['Mathématiques','Second cycle',4,'5 h'],['Français','Second cycle',3,'4 h'],['SVT','Second cycle',2,'3 h'],['Anglais','Second cycle',2,'3 h']]),
+...mk(2,['nom','cycle','coef','vol'],[['Lecture','Primaire',3,'5 h'],['Calcul','Primaire',3,'5 h'],['EPS','Primaire',1,'2 h']]),
+...mk(3,['nom','cycle','coef','vol'],[['Mathématiques','Premier cycle',3,'4 h'],['Anglais','Premier cycle',2,'3 h'],['Histoire-Géo','Premier cycle',2,'3 h']])],
+salles:[...mk(1,['nom','type','cap'],[['Salle 101','Classe',45],['Labo SVT','Laboratoire',30],['Salle info','Informatique',25]]),
+...mk(2,['nom','type','cap'],[['Salle CP1','Classe',50],['Cour de récréation','Plein air',200]]),
+...mk(3,['nom','type','cap'],[['Salle 6A','Classe',55],['Salle polyvalente','Polyvalente',80]])],
+users:[...mk(1,['nom','email','role'],[['Awa Koffi','directeur@lmm.ci','Directeur'],['Ibrahim Sanogo','planif@lmm.ci','Responsable de planification'],['M. Koné','kone@lmm.ci','Enseignant']]),
+...mk(2,['nom','email','role'],[['Marie Zadi','directrice@palmiers.ci','Directeur']]),
+...mk(3,['nom','email','role'],[['Sr Thérèse Aka','direction@saintemarie.ci','Directeur']])],
+cal:[['07/09/2026','Rentrée des classes','Rentrée'],['15/11/2026','Journée nationale de la Paix','Férié'],['19/12/2026','Début des vacances de Noël','Vacances'],['04/01/2027','Reprise des cours','Rentrée'],['05/02/2027','Fin du 1er semestre','Examens']]
+};
+const LISTS={
+etab:{t:'Établissements',cols:[['Nom','nom'],['Type','type'],['Ville','ville'],['Élèves','eleves']]},
+classes:{t:'Classes et niveaux',k:'classes',cols:[['Classe','nom'],['Niveau','niveau'],['Effectif','eff'],['Prof. principal','pp']]},
+ens:{t:'Enseignants',k:'ens',cols:[['Nom','nom'],['Matière','mat'],['Heures / sem.','h'],['Statut','statut']]},
+mat:{t:'Matières',k:'mat',cols:[['Matière','nom'],['Cycle','cycle'],['Coefficient','coef'],['Volume / sem.','vol']]},
+salles:{t:'Salles',k:'salles',cols:[['Salle','nom'],['Type','type'],['Capacité','cap']]},
+users:{t:'Utilisateurs',k:'users',cols:[['Nom','nom'],['Email','email'],['Rôle','role']]}
+};
+
+/* Composants réutilisables */
+const Card=({children,c=''})=>html`<div class=${'bg-white rounded-xl border border-slate-200 shadow-sm '+c}>${children}</div>`;
+const Head=({t,sub,btn,onBtn})=>html`<div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+<div><h1 class="text-2xl font-bold text-navy">${t}</h1>${sub&&html`<p class="text-sm text-slate-500">${sub}</p>`}</div>
+${btn&&html`<button onClick=${onBtn} class="inline-flex items-center gap-2 bg-royal hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded-lg"><${Icon} n="plus" c="!w-4 !h-4"/>${btn}</button>`}</div>`;
+const Table=({cols,rows,onDel})=>{const [q,setQ]=useState(''),f=rows.filter(r=>cols.some(c=>String(r[c[1]]).toLowerCase().includes(q.toLowerCase())));return html`<input placeholder="Rechercher…" class="mb-3 w-full sm:w-72 border rounded-lg px-3 py-2 text-sm bg-white" value=${q} onChange=${e=>setQ(e.target.value)}/><${Card} c="overflow-x-auto"><table class="w-full text-sm">
+<thead class="bg-slate-50 text-left text-slate-500"><tr>${cols.map(c=>html`<th class="px-4 py-3 font-medium">${c[0]}</th>`)}${onDel&&html`<th></th>`}</tr></thead>
+<tbody>${f.length?f.map(r=>html`<tr key=${r.id} class="border-t border-slate-100 hover:bg-blue-50/50">${cols.map((c,i)=>html`<td class=${'px-4 py-3 '+(i?'':'font-medium text-navy')}>${r[c[1]]}</td>`)}${onDel&&html`<td class="px-4 py-3 text-right"><button class="text-red-600 text-xs hover:underline" onClick=${()=>onDel(r.id)}>Supprimer</button></td>`}</tr>`):html`<tr><td colspan=${cols.length+1} class="px-4 py-10 text-center text-slate-400">Aucune donnée pour cet établissement.</td></tr>`}</tbody></table><//>`};
+
+const Modal=({t,cols,onSave,onClose})=>{const [v,setV]=useState({});return html`<div class="fixed inset-0 z-40 bg-black/40 flex items-center justify-center p-4"><${Card} c="w-full max-w-md p-5"><h2 class="font-semibold text-navy mb-4">${t}</h2>${cols.map(c=>html`<label class="block text-sm mb-3"><span class="text-slate-500">${c[0]}</span><input class="mt-1 w-full border rounded-lg px-3 py-2" onChange=${e=>setV({...v,[c[1]]:e.target.value})}/></label>`)}<div class="flex justify-end gap-2"><button class="px-4 py-2 text-sm rounded-lg border" onClick=${onClose}>Annuler</button><button class="px-4 py-2 text-sm rounded-lg bg-royal text-white" onClick=${()=>onSave(v)}>Enregistrer</button></div><//></div>`};
+
+/* Pages */
+const Dashboard=({sid,role})=>{
+const n=k=>D[k].filter(r=>r.sid===sid).length;
+const st=[['Classes',n('classes'),'layers'],['Enseignants',n('ens'),'cap'],['Matières',n('mat'),'book'],['Salles',n('salles'),'door']];
+const msg={e:'Consultez vos cours de la semaine.',l:'Consultez votre emploi du temps.',r:"Suivez l'emploi du temps de votre enfant."}[role]||'Vue d\'ensemble de votre établissement.';
+return html`<${Head} t="Tableau de bord" sub=${msg}/>
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">${st.map(s=>html`<${Card} c="p-4 flex items-center gap-3"><div class="p-3 rounded-lg bg-blue-50 text-royal"><${Icon} n=${s[2]}/></div><div><p class="text-2xl font-bold text-navy">${s[1]}</p><p class="text-xs text-slate-500">${s[0]}</p></div><//>`)}</div>
+<${Card} c="p-5 mb-6"><h2 class="font-semibold text-navy mb-3">Effectifs par classe</h2>${D.classes.filter(c=>c.sid===sid).map(c=>html`<div class="flex items-center gap-3 text-sm mb-2"><span class="w-16">${c.nom}</span><div class="flex-1 bg-slate-100 rounded h-3"><div class="bg-royal h-3 rounded" style=${{width:Math.min(100,c.eff*2)+'%'}}></div></div><span class="w-8 text-right text-slate-500">${c.eff}</span></div>`)}<//>
+<${Card} c="p-5"><h2 class="font-semibold text-navy mb-3">Prochains événements</h2>
+${D.cal.slice(0,3).map(e=>html`<div class="flex justify-between py-2 border-t first:border-0 text-sm"><span>${e[1]}</span><span class="text-slate-500">${e[0]}</span></div>`)}<//>`;};
+
+const Edt=({sid})=>{
+const cl=D.classes.filter(c=>c.sid===sid),ms=D.mat.filter(m=>m.sid===sid),[sel,setSel]=useState(0);
+const days=['Lundi','Mardi','Mercredi','Jeudi','Vendredi'],slots=['07h30-08h30','08h30-09h30','09h30-10h30','10h45-11h45','15h00-16h00','16h00-17h00'];
+const col=['bg-blue-100 text-blue-900','bg-indigo-100 text-indigo-900','bg-sky-100 text-sky-900','bg-slate-200 text-slate-800'];
+return html`<${Head} t="Emplois du temps" sub="Aperçu de démonstration (le moteur de génération sera ajouté plus tard)"/>
+<div class="flex flex-wrap gap-3 mb-4"><select class="border rounded-lg px-3 py-2 text-sm bg-white" onChange=${e=>setSel(+e.target.value)}>${cl.map((c,i)=>html`<option value=${i}>${c.nom}</option>`)}</select>
+<button onClick=${()=>window.print()} class="inline-flex items-center gap-2 bg-white border text-navy text-sm px-4 py-2 rounded-lg">Imprimer</button>
+<button disabled class="inline-flex items-center gap-2 bg-slate-200 text-slate-500 text-sm px-4 py-2 rounded-lg cursor-not-allowed"><${Icon} n="sparkles" c="!w-4 !h-4"/>Générer automatiquement (bientôt)</button></div>
+${cl.length&&ms.length?html`<${Card} c="overflow-x-auto"><table class="w-full text-xs min-w-[640px]"><thead class="bg-navy text-white"><tr><th class="p-3 text-left">Horaire</th>${days.map(d=>html`<th class="p-3">${d}</th>`)}</tr></thead>
+<tbody>${slots.map((s,si)=>html`<tr class="border-t"><td class="p-3 font-medium text-navy whitespace-nowrap">${s}</td>${days.map((d,di)=>{const k=(di*2+si*3+sel)%ms.length;return html`<td class="p-1.5"><div class=${'rounded-md p-2 text-center font-medium '+col[k%4]}>${ms[k].nom}</div></td>`})}</tr>`)}</tbody></table><//>`:html`<${Card} c="p-10 text-center text-slate-400">Aucune classe ou matière pour cet établissement.<//>`}`;};
+
+const Cal=()=>html`<${Head} t="Calendrier scolaire" sub="Année scolaire 2026-2027 (démonstration)" btn="Ajouter un événement"/>
+<${Table} cols=${[['Date',0],['Événement',1],['Type',2]]} rows=${D.cal.map((e,i)=>({id:i,0:e[0],1:e[1],2:e[2]}))}/>`;
+
+const Imp=()=>{const [f,setF]=useState(''),[pv,setPv]=useState([]);const lire=async file=>{setF(file?file.name:'');if(!file||!window.XLSX)return;const wb=XLSX.read(await file.arrayBuffer());setPv(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1}).slice(0,6))};return html`<${Head} t="Importation Excel" sub="Importez vos classes, enseignants, matières et salles"/>
+<${Card} c="p-8 text-center"><label class="block border-2 border-dashed border-royal/40 rounded-xl p-10 cursor-pointer hover:bg-blue-50">
+<div class="flex justify-center text-royal mb-2"><${Icon} n="upload" c="!w-10 !h-10"/></div>
+<p class="font-medium text-navy">${f||'Cliquez pour choisir un fichier .xlsx'}</p><p class="text-xs text-slate-500 mt-1">Aperçu local du fichier ; l'enregistrement viendra avec Supabase</p>
+<input type="file" accept=".xlsx,.xls" class="hidden" onChange=${e=>lire(e.target.files[0])}/></label>${pv.length>0&&html`<div class="mt-5 overflow-x-auto text-left"><p class="text-sm font-medium text-navy mb-2">Aperçu des premières lignes</p><table class="w-full text-xs">${pv.map((r,i)=>html`<tr class=${i?'border-t':'bg-slate-50 font-medium'}>${r.map(x=>html`<td class="px-3 py-1.5">${x}</td>`)}</tr>`)}</table></div>`}<//>`;};
+
+const Param=({school,ok})=>html`<${Head} t="Paramètres" sub="Configuration de l'établissement"/>
+<${Card} c="p-5 grid sm:grid-cols-2 gap-4">${[['Nom de l\'établissement',school.nom],['Année scolaire','2026-2027'],['Durée d\'un cours','60 minutes'],['Jours de cours','Lundi - Vendredi']].map(f=>html`<label class="text-sm"><span class="text-slate-500">${f[0]}</span><input class="mt-1 w-full border rounded-lg px-3 py-2" defaultValue=${f[1]}/></label>`)}
+<div class="sm:col-span-2"><button onClick=${ok} class="bg-royal text-white text-sm px-4 py-2 rounded-lg">Enregistrer</button></div><//>`;
+
+/* Application */
+const App=()=>{
+const [role,setRole]=useState('s'),[page,setPage]=useState('dashboard'),[open,setOpen]=useState(false),[sid,setSid]=useState(1),[adding,setAdding]=useState(false),[toast,setToast]=useState(''),[,tick]=useState(0);const notif=m=>{setToast(m);setTimeout(()=>setToast(''),2500);tick(x=>x+1)};
+const menu=NAV.filter(n=>n[3].includes(role)),cur=menu.find(n=>n[0]===page)?page:'dashboard';
+const school=D.schools.find(s=>s.id===sid)||D.schools[0]||{nom:''};
+const L=LISTS[cur];
+const rows=L?(L.k?D[L.k].filter(r=>r.sid===sid):D.schools):[];
+let body;
+if(cur==='dashboard')body=html`<${Dashboard} sid=${sid} role=${role}/>`;
+else if(cur==='edt')body=html`<${Edt} sid=${sid}/>`;
+else if(cur==='cal')body=html`<${Cal}/>`;
+else if(cur==='imp')body=html`<${Imp}/>`;
+else if(cur==='param')body=html`<${Param} school=${school} ok=${()=>notif('Paramètres enregistrés')}/>`;
+else{const key=L.k||'schools',onDel=id=>{D[key]=D[key].filter(r=>r.id!==id);notif('Élément supprimé')};
+body=html`<${Head} t=${L.t} btn="Ajouter" onBtn=${()=>setAdding(true)}/><${Table} cols=${L.cols} rows=${rows} onDel=${onDel}/>${adding&&html`<${Modal} t=${'Ajouter — '+L.t} cols=${L.cols} onClose=${()=>setAdding(false)} onSave=${v=>{D[key]=[...D[key],{id:L.k?sid+'-'+Date.now():Date.now(),sid,...v}];setAdding(false);notif('Ajout enregistré')}}/>`}`}
+return html`<div class="flex h-screen bg-slate-50 text-slate-800">
+${open&&html`<div class="fixed inset-0 bg-black/40 z-20 lg:hidden" onClick=${()=>setOpen(false)}></div>`}
+<aside class=${'fixed lg:static z-30 inset-y-0 left-0 w-64 bg-navy text-white flex flex-col transition-transform '+(open?'':'-translate-x-full lg:translate-x-0')}>
+<div class="px-5 py-5 border-b border-white/10"><p class="text-xl font-bold tracking-wide">EDUPLAN <span class="text-blue-300">CI</span></p><p class="text-xs text-blue-200">Emplois du temps scolaires</p></div>
+<nav class="flex-1 overflow-y-auto p-3 space-y-1">${menu.map(n=>html`<button key=${n[0]} onClick=${()=>{setPage(n[0]);setOpen(false);setAdding(false)}} class=${'w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-left '+(cur===n[0]?'bg-royal font-medium':'text-blue-100 hover:bg-white/10')}><${Icon} n=${n[2]}/>${n[1]}</button>`)}</nav>
+<p class="p-4 text-[11px] text-blue-300">Version de démonstration</p></aside>
+<div class="flex-1 flex flex-col min-w-0">
+<header class="bg-white border-b px-4 py-3 flex flex-wrap items-center gap-3">
+<button class="lg:hidden text-navy" onClick=${()=>setOpen(true)}><${Icon} n="menu"/></button>
+<select class="border rounded-lg px-3 py-1.5 text-sm bg-white max-w-[220px]" value=${sid} disabled=${role!=='s'} onChange=${e=>setSid(+e.target.value)}>${D.schools.map(s=>html`<option value=${s.id}>${s.nom}</option>`)}</select>
+<div class="ml-auto flex items-center gap-2 text-sm"><span class="hidden sm:inline text-slate-500">Espace :</span>
+<select class="border rounded-lg px-3 py-1.5 bg-white text-navy font-medium" value=${role} onChange=${e=>{setRole(e.target.value);if(e.target.value!=='s')setSid(1)}}>${ROLES.map(r=>html`<option value=${r[0]}>${r[1]}</option>`)}</select></div></header>
+<main class="flex-1 overflow-y-auto p-4 sm:p-6">${body}</main></div>${toast&&html`<div class="fixed bottom-5 right-5 z-50 bg-navy text-white text-sm px-4 py-2 rounded-lg shadow-lg">${toast}</div>`}</div>`;};
+
+ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
